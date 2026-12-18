@@ -109,6 +109,8 @@ Two Gradle builds, laid out like Jon's other ATAK 5.6 plugins:
   licence-restricted.
 
 The app pulls `usb-serial-for-android` 3.11.0 from JitPack, restricted to that one group.
+The debug build signs with `app/build/android_keystore`; copy the SDK's template debug
+keystore there, as for Jon's other 5.6 plugins.
 
 _________________________________________________________________
 ## DOCUMENTS

@@ -200,7 +200,9 @@ Facts the code can't show. `CLAUDE.stack.md` holds the template's ATAK rules. Pl
   DOCTYPE/entities and `Envelope` caps inflated size; keep both checks in front of ATAK's parser.
 - Simulated units and all test CoT are fabricated (`SIM-n`, `efjlink-sim-n`). No real
   callsigns, positions, frequencies or NACs in the repo.
-- `usb-serial-for-android` comes from JitPack, limited by `exclusiveContent` in
-  `settings.gradle` to the `com.github.mik3y` group. Keep that restriction.
+- `usb-serial-for-android` comes from JitPack, limited by `exclusiveContent` to the
+  `com.github.mik3y` group. The repository block lives in `app/build.gradle` above
+  `apply plugin: 'atak-takdev-plugin'`: settings-level repositories are ignored once
+  takdev adds its own, and after it is applied the list can't change. Keep the restriction.
 - The plugin code must not call `java.time` (lint NewApi on minSdk 21); `CotTime` uses
   SimpleDateFormat.

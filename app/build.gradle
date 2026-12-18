@@ -71,6 +71,24 @@ buildscript {
 plugins {
     id("com.android.application")
 }
+
+// Declared here, not in settings.gradle: the takdev plugin adds its own project
+// repositories (including a https://localhost/ placeholder), and with
+// RepositoriesMode.PREFER_PROJECT that makes Gradle ignore the settings-level list.
+// It must come before the takdev plugin is applied, which locks the repository list.
+// JitPack serves only usb-serial-for-android, so it is limited to that one group.
+repositories {
+    google()
+    mavenCentral()
+    exclusiveContent {
+        forRepository {
+            maven { url = 'https://jitpack.io' }
+        }
+        filter {
+            includeGroup 'com.github.mik3y'
+        }
+    }
+}
 apply plugin: 'atak-takdev-plugin'
 
 // Flavours as in the SDK template. Only civ is built and tested for now.
