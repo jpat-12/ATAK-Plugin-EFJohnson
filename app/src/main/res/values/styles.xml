@@ -1,0 +1,31 @@
+<resources>
+
+    <!-- Theme applied to the plugin context so inflated views match ATAK. -->
+    <style name="ATAKPluginTheme" parent="@android:style/Theme.Holo">
+        <item name="android:buttonStyle">@android:style/Widget.Button</item>
+        <item name="android:imageButtonStyle">@android:style/Widget.Button</item>
+        <item name="android:buttonStyleToggle">@android:style/Widget.Button</item>
+        <item name="android:editTextStyle">@style/ATAKEditText</item>
+    </style>
+
+    <style name="AppTheme" parent="@android:style/Theme.Holo">
+        <item name="android:buttonStyle">@android:style/Widget.Button</item>
+        <item name="android:imageButtonStyle">@android:style/Widget.Button</item>
+        <item name="android:buttonStyleToggle">@android:style/Widget.Button</item>
+        <item name="android:editTextStyle">@style/ATAKEditText</item>
+    </style>
+
+    <style name="ATAKEditText" parent="@android:style/Widget.EditText">
+        <!-- Non-fullscreen keyboard, as ATAK does. -->
+        <item name="android:imeOptions">flagNoFullscreen</item>
+    </style>
+
+    <style name="SectionHeading">
+        <item name="android:textColor">@color/heading</item>
+        <item name="android:textSize">@dimen/headingSize</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:paddingTop">12dp</item>
+        <item name="android:paddingBottom">4dp</item>
+    </style>
+
+</resources>
