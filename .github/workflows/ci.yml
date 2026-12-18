@@ -1,0 +1,52 @@
+name: CI
+
+# What public CI can build for this repository, and what it cannot:
+#
+#   * core/ (efj-core) needs no ATAK SDK. Its unit tests run here on every
+#     push and pull request, through the committed, checksum-pinned Gradle
+#     wrapper, on the runner's preinstalled JDK 17. (The image's default JDK is
+#     newer than Gradle 8.13 supports, so JAVA_HOME is pointed at 17 explicitly.)
+#   * app/ (the ATAK plugin APK) needs the ATAK-CIV SDK and main.jar, which are
+#     licence-restricted and must never be stored in this repository or its
+#     secrets. It is built locally (README "Build") or by the TAK Product Center
+#     pipeline. Do not add an APK job that downloads the SDK here.
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core-tests:
+    name: efj-core unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Unit tests (no ATAK SDK)
+        run: |
+          if [ -z "${JAVA_HOME_17_X64:-}" ]; then
+            echo "The runner image has no preinstalled JDK 17 (JAVA_HOME_17_X64 is unset)." >&2
+            exit 1
+          fi
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          "$JAVA_HOME/bin/java" -version
+          ./gradlew --no-daemon -p core test
+
+      - name: Keep the test report
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: core-test-report
+          path: core/build/reports/tests/test
+          retention-days: 14

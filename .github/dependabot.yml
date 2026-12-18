@@ -1,0 +1,16 @@
+# Dependabot: keep the SHA-pinned GitHub Actions current.
+# Workflows pin every `uses:` to a full commit SHA with a `# vX.Y.Z` comment;
+# Dependabot updates both together. Review each bump like any other code change
+# (CLAUDE.md §5: CI changes need a human's OK).
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(ci)"
+    groups:
+      github-actions:
+        patterns: ["*"]
