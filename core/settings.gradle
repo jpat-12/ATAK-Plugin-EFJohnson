@@ -1,0 +1,4 @@
+// efj-core is its own Gradle build so its tests run on any JDK without the
+// ATAK SDK: `gradle -p core test` (CI does exactly this). The plugin build pulls
+// it in with includeBuild('core') in the root settings.gradle.
+rootProject.name = 'efj-core'

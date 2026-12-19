@@ -1,0 +1,30 @@
+// efj-core: plain Java, no Android and no ATAK classes, so the framing, queue,
+// pacing and simulated radio can be unit-tested on a laptop or in public CI.
+plugins {
+    id 'java-library'
+}
+
+group = 'com.efjlink'
+version = '0.1.0'
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    // Same language level as the plugin (app/build.gradle); any JDK 17+ can build it.
+    options.release = 17
+    options.compilerArgs += ['-Xlint:all', '-Werror']
+}
+
+test {
+    testLogging {
+        events 'failed'
+        exceptionFormat 'full'
+    }
+}

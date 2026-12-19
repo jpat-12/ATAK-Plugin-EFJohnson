@@ -1,0 +1,67 @@
+# ATAK plugin (Android / Gradle / Java) — .gitignore
+# Copy to repo-root .gitignore for an ATAK plugin repo.
+
+# Build output
+build/
+app/build/
+**/build/
+dist/
+*.apk
+*.ap_
+*.dex
+*.hprof
+
+# Gradle
+.gradle/
+# gradle-wrapper.jar is intentionally TRACKED — TAK.gov pipeline bootstraps with it
+local.properties
+*.local.properties
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+
+# Signing / secrets — NEVER commit
+*.jks
+*.keystore
+android_keystore
+*.p12
+*.pfx
+*.pem
+*.key
+release.properties
+signing.properties
+secrets.properties
+
+# Env / credentials
+.env
+.env.*
+!.env.example
+credentials.json
+token.json
+
+# ATAK-CIV SDK — license-restricted, not redistributable
+main.jar
+app/libs/main.jar
+atak-gradle-takdev.jar
+# Unpacked by the takdev plugin on every build
+.takdev/
+*.aar
+!**/takdevlint.aar
+
+# Generated source & ProGuard
+app/src/main/gen/
+proguard*mapping.txt
+
+# Captures (contain tokens/cookies)
+*.har
+*.pcap
+
+# OS junk
+.DS_Store
+Thumbs.db
+*.swp
+*~
+*.log

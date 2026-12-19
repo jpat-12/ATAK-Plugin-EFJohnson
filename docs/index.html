@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TAK Agent Field Guide</title>
+<meta name="description" content="A click-through lesson for getting set up to build TAK software with an AI coding agent, with plugin ideas and copy-ready prompts.">
+<style>
+  /* Layout concept: a stepped "field guide" — one lesson card at a time on a
+     slate operational ground, amber signal accent, monospace for commands. */
+  :root {
+    --bg: #eceff1;
+    --panel: #ffffff;
+    --panel-2: #f4f6f8;
+    --ink: #1b2127;
+    --muted: #5b6673;
+    --line: #d4dade;
+    --accent: #c8781a;        /* signal amber */
+    --accent-ink: #7a4506;
+    --go: #2f7d4f;            /* safe / go */
+    --stop: #b23b3b;         /* danger / stop */
+    --code-bg: #11161c;
+    --code-ink: #e7edf3;
+    --code-accent: #f0a846;
+    --radius: 14px;
+    --shadow: 0 1px 2px rgba(16,22,28,.06), 0 10px 30px rgba(16,22,28,.08);
+    --font-ui: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-head: "Space Grotesk", var(--font-ui);
+    --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0d1116;
+      --panel: #161c23;
+      --panel-2: #1c242d;
+      --ink: #e8edf2;
+      --muted: #97a4b2;
+      --line: #2a333d;
+      --accent: #f0a846;
+      --accent-ink: #f6c47d;
+      --go: #5cc389;
+      --stop: #e6786f;
+      --code-bg: #0a0e13;
+      --code-ink: #e7edf3;
+      --code-accent: #f0a846;
+      --shadow: 0 1px 2px rgba(0,0,0,.4), 0 14px 40px rgba(0,0,0,.45);
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0d1116;
+    --panel: #161c23;
+    --panel-2: #1c242d;
+    --ink: #e8edf2;
+    --muted: #97a4b2;
+    --line: #2a333d;
+    --accent: #f0a846;
+    --accent-ink: #f6c47d;
+    --go: #5cc389;
+    --stop: #e6786f;
+    --code-bg: #0a0e13;
+    --code-ink: #e7edf3;
+    --code-accent: #f0a846;
+    --shadow: 0 1px 2px rgba(0,0,0,.4), 0 14px 40px rgba(0,0,0,.45);
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  img { max-width: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-ui);
+    font-size: 15px;
+    line-height: 1.55;
+    min-height: 100%;
+  }
+  .wrap {
+    max-width: 820px;
+    margin: 0 auto;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 1.25rem 2.5rem;
+  }
+
+  /* --- header / progress --- */
+  .topbar { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: 1rem; }
+  .brand { display: flex; align-items: center; gap: .6rem; min-width: 0; }
+  .brand .tag {
+    font-family: var(--font-mono); font-size: .66rem; letter-spacing: .14em;
+    text-transform: uppercase; color: var(--accent-ink);
+    border: 1px solid var(--line); border-radius: 999px; padding: .25rem .55rem;
+    background: var(--panel-2); white-space: nowrap;
+  }
+  .brand h1 {
+    font-family: var(--font-head); font-size: 1.02rem; margin: 0; font-weight: 600;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .theme-btn {
+    border: 1px solid var(--line); background: var(--panel); color: var(--muted);
+    border-radius: 9px; padding: .4rem .6rem; cursor: pointer; font-size: .9rem; line-height: 1;
+  }
+  .theme-btn:hover { color: var(--ink); }
+
+  .progress { display: flex; gap: 6px; margin-bottom: 1.25rem; }
+  .progress button {
+    flex: 1; height: 7px; border: 0; padding: 0; border-radius: 99px;
+    background: var(--line); cursor: pointer; transition: background .2s;
+  }
+  .progress button[data-state="done"] { background: var(--accent); opacity: .5; }
+  .progress button[data-state="current"] { background: var(--accent); }
+  .progress button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* --- card --- */
+  .card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: clamp(1.1rem, 3vw, 2rem); min-height: 60vh;
+  }
+  .step-meta { display: flex; align-items: baseline; gap: .6rem; margin-bottom: .35rem; }
+  .step-num { font-family: var(--font-mono); font-size: .75rem; color: var(--accent-ink); letter-spacing: .08em; }
+  .step-of { font-family: var(--font-mono); font-size: .72rem; color: var(--muted); }
+  .card h2 {
+    font-family: var(--font-head); font-size: clamp(1.4rem, 4vw, 1.9rem);
+    margin: 0 0 .25rem; line-height: 1.15; text-wrap: balance;
+  }
+  .lede { color: var(--muted); font-size: 1rem; margin: 0 0 1.1rem; }
+  .card p { margin: 0 0 .85rem; }
+  .card ul { margin: 0 0 .9rem; padding-left: 1.1rem; }
+  .card li { margin-bottom: .45rem; }
+  .card b { color: var(--ink); }
+
+  /* --- code / commands --- */
+  .cmd {
+    position: relative; background: var(--code-bg); color: var(--code-ink);
+    border-radius: 10px; padding: .85rem 2.8rem .85rem .95rem; margin: 0 0 .9rem;
+    font-family: var(--font-mono); font-size: .86rem; overflow-x: auto;
+  }
+  .cmd .prompt { color: var(--code-accent); user-select: none; }
+  .cmd code { white-space: pre; }
+  .copy {
+    position: absolute; top: .5rem; right: .5rem;
+    border: 1px solid #2d3842; background: #1b232c; color: #cdd7e1;
+    border-radius: 7px; padding: .28rem .5rem; font-size: .7rem; cursor: pointer;
+    font-family: var(--font-mono);
+  }
+  .copy:hover { border-color: var(--accent); color: var(--accent); }
+  .copy.ok { color: var(--go); border-color: var(--go); }
+
+  /* --- callouts --- */
+  .note { border-left: 3px solid var(--accent); background: var(--panel-2);
+    border-radius: 0 8px 8px 0; padding: .7rem .9rem; margin: 0 0 .9rem; font-size: .92rem; }
+  .note.stop { border-left-color: var(--stop); }
+  .note.go { border-left-color: var(--go); }
+  .note .lbl { font-family: var(--font-mono); font-size: .68rem; letter-spacing: .1em;
+    text-transform: uppercase; display: block; margin-bottom: .2rem; color: var(--muted); }
+
+  /* --- rule chips (mindset slide) --- */
+  .rules { display: grid; gap: .75rem; margin: 0 0 1rem; }
+  .rule { display: flex; gap: .8rem; align-items: flex-start; padding: .9rem 1rem;
+    border: 1px solid var(--line); border-radius: 11px; background: var(--panel-2); }
+  .rule .ic { font-family: var(--font-head); font-weight: 700; color: var(--stop);
+    font-size: 1.1rem; line-height: 1.3; flex: none; }
+  .rule h3 { margin: 0 0 .15rem; font-size: 1rem; font-family: var(--font-head); }
+  .rule p { margin: 0; color: var(--muted); font-size: .9rem; }
+
+  /* --- idea gallery --- */
+  .ideas { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: .8rem; margin-bottom: .5rem; }
+  .idea { border: 1px solid var(--line); border-radius: 11px; padding: .85rem .9rem; background: var(--panel-2); min-width: 0; }
+  .idea .plat { font-family: var(--font-mono); font-size: .64rem; letter-spacing: .1em; text-transform: uppercase;
+    color: var(--accent-ink); display: inline-block; border: 1px solid var(--line); border-radius: 999px;
+    padding: .12rem .45rem; margin-bottom: .45rem; background: var(--panel); }
+  .idea h3 { margin: 0 0 .2rem; font-size: .98rem; font-family: var(--font-head); }
+  .idea p { margin: 0; font-size: .86rem; color: var(--muted); }
+
+  /* --- prompts --- */
+  .prompt-card { border: 1px solid var(--line); border-radius: 11px; overflow: hidden; margin-bottom: .8rem; }
+  .prompt-head { display: flex; align-items: center; gap: .5rem; padding: .6rem .85rem; background: var(--panel-2);
+    border-bottom: 1px solid var(--line); }
+  .prompt-head .plat { font-family: var(--font-mono); font-size: .64rem; letter-spacing: .08em; text-transform: uppercase;
+    color: var(--accent-ink); }
+  .prompt-head .ttl { font-size: .88rem; font-weight: 600; }
+  .prompt-body { position: relative; padding: .8rem 2.8rem .8rem .9rem; font-size: .9rem;
+    font-family: var(--font-mono); line-height: 1.5; background: var(--panel); }
+  .prompt-body .copy { background: var(--panel-2); color: var(--muted); border-color: var(--line); }
+  .prompt-body .copy:hover { color: var(--accent); border-color: var(--accent); }
+
+  /* --- footer nav --- */
+  .nav { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-top: 1.25rem; }
+  .nav button {
+    font-family: var(--font-ui); font-size: .92rem; font-weight: 600; cursor: pointer;
+    border-radius: 10px; padding: .65rem 1.1rem; border: 1px solid var(--line);
+    background: var(--panel); color: var(--ink);
+  }
+  .nav button:hover:not(:disabled) { border-color: var(--accent); }
+  .nav button:disabled { opacity: .38; cursor: not-allowed; }
+  .nav .next { background: var(--accent); color: #1b1203; border-color: var(--accent); }
+  .nav .next:hover:not(:disabled) { filter: brightness(1.05); }
+  .nav .count { font-family: var(--font-mono); font-size: .78rem; color: var(--muted); white-space: nowrap; }
+
+  .link { color: var(--accent-ink); text-decoration: underline; text-underline-offset: 2px; }
+  @media (prefers-reduced-motion: no-preference) {
+    .card { transition: opacity .18s ease; }
+    .card.swap { opacity: 0; }
+  }
+  @media (max-width: 460px) {
+    .brand h1 { display: none; }
+    .nav button { padding: .6rem .85rem; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="brand">
+      <span class="tag">Field Guide</span>
+      <h1>TAK Agent Workspace</h1>
+    </div>
+    <button class="theme-btn" id="themeBtn" aria-label="Toggle theme" title="Toggle light / dark">◐</button>
+  </div>
+
+  <div class="progress" id="progress" role="tablist" aria-label="Lesson steps"></div>
+
+  <div class="card" id="card" aria-live="polite"></div>
+
+  <div class="nav">
+    <button id="prev">← Back</button>
+    <span class="count" id="count"></span>
+    <button class="next" id="next">Next →</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  function cmd(text, promptSym) {
+    const sym = promptSym === false ? "" : '<span class="prompt">' + (promptSym || "PS&gt;") + '</span> ';
+    return '<div class="cmd"><button class="copy" data-copy>Copy</button>' +
+           sym + '<code>' + text.replace(/</g, "&lt;") + '</code></div>';
+  }
+
+  const steps = [
+    {
+      n: "START",
+      title: "Welcome to the field guide",
+      lede: "A click-through for getting set up to build TAK software with an AI coding agent — even if you've never written code.",
+      body:
+        '<p>This workspace is a <b>strict-by-default starting point</b> for building TAK ecosystem software (ATAK, WinTAK, WebTAK, and server/infra) alongside an AI coding agent.</p>' +
+        '<p>Work through these cards in order. By the end you\'ll have the tools installed, a real project created with one command, and a set of prompts you can paste straight into your agent.</p>' +
+        '<div class="note"><span class="lbl">Time</span>About 30–45 minutes, most of it installing tools once.</div>' +
+        '<p style="color:var(--muted);font-size:.9rem">Tip: use the <b>arrow keys</b> ← → to move between cards, or the bars up top to jump.</p>'
+    },
+    {
+      n: "01",
+      title: "Two rules that matter most",
+      lede: "TAK software is operational — real people in the field depend on it. Everything else supports these two habits.",
+      body:
+        '<div class="rules">' +
+          '<div class="rule"><span class="ic">✕</span><div><h3>Never leak a secret</h3><p>Keys, certificates, passwords, network capture (<code>.har</code>) files, and TAK Server endpoints never go into git — ever.</p></div></div>' +
+          '<div class="rule"><span class="ic">✕</span><div><h3>Never ship an SDK</h3><p>The ATAK-CIV and WinTAK SDKs are license-restricted and not redistributable. They stay on your machine, referenced by path.</p></div></div>' +
+        '</div>' +
+        '<div class="note go"><span class="lbl">The good news</span>This workspace enforces both automatically. The guardrails (card 05) block these mistakes before they can happen — you don\'t have to remember every rule.</div>'
+    },
+    {
+      n: "02",
+      title: "Install your tools",
+      lede: "A one-time setup. Install these, then you won't touch this card again.",
+      body:
+        '<p>Everyone needs these three:</p>' +
+        '<ul>' +
+          '<li><b>Git</b> — version control. <a class="link" href="https://git-scm.com/downloads">git-scm.com/downloads</a></li>' +
+          '<li><b>Python 3</b> — powers the safety guard. <a class="link" href="https://www.python.org/downloads/">python.org/downloads</a> <span style="color:var(--muted)">(tick "Add to PATH" on Windows)</span></li>' +
+          '<li><b>An AI coding agent</b> — the tool that writes code when you describe what you want (one that runs this project\'s <code>.claude/</code> guardrail hooks).</li>' +
+        '</ul>' +
+        '<p>Then <b>one</b> of these, for the kind of plugin you want to build:</p>' +
+        '<ul>' +
+          '<li><b>ATAK</b> (Android) → Android Studio</li>' +
+          '<li><b>WinTAK</b> (Windows) → Visual Studio with the .NET desktop workload</li>' +
+          '<li><b>WebTAK / CloudTAK</b> → Node.js</li>' +
+        '</ul>' +
+        '<div class="note"><span class="lbl">Check it worked</span>Open a terminal and run each — a version number means you\'re good.</div>' +
+        cmd("git --version ; python --version", "PS&gt;")
+    },
+    {
+      n: "03",
+      title: "Get the template",
+      lede: "Clone the workspace to your computer. This is the folder everything starts from.",
+      body:
+        '<p>The fastest route on GitHub is <b>Use this template → Create a new repository</b>, then clone that. Or clone the template directly:</p>' +
+        cmd("git clone https://github.com/jpat-12/TAK-Template-AgentWorkspace.git") +
+        cmd("cd TAK-Template-AgentWorkspace") +
+        '<p>Open that folder in your AI agent. It reads <code>CLAUDE.md</code> on its own — that file is the contract it has to follow in every project made from this template.</p>' +
+        '<div class="note"><span class="lbl">New to all this?</span>The repo also ships <code>docs/DAY-ZERO.md</code>, a plain-language walkthrough, plus a <code>GLOSSARY.md</code> for any word that\'s unfamiliar.</div>'
+    },
+    {
+      n: "04",
+      title: "Start a project with one command",
+      lede: "You never copy files by hand. One script builds a ready-to-go project folder.",
+      body:
+        '<p>From inside the template folder, run the starter. It asks what you\'re building and a short name, then creates a new project next door with the right ignore rules, agent instructions, example config, guardrails, git, and hooks already wired.</p>' +
+        cmd("pwsh scripts/new-tak-project.ps1", "PS&gt;") +
+        cmd("bash scripts/new-tak-project.sh", "$") +
+        '<p>Answer the two questions — e.g. <b>ATAK</b> and <b>QuickNote</b> — and you get a folder named <code>ATAK-Plugin-QuickNote</code>, already a git repo, already protected.</p>' +
+        '<div class="note go"><span class="lbl">Naming</span>The script checks your name against the convention in <code>NAMING.md</code>, so every project comes out named the same way: <code>Platform-Type-Name</code>.</div>'
+    },
+    {
+      n: "05",
+      title: "Your guardrails (automatic)",
+      lede: "Three layers protect you from step one. You don't switch them on — they're already there.",
+      body:
+        '<ul>' +
+          '<li><b>The agent guard</b> — a hook that sits in front of the agent and <b>blocks</b> it from reading a secret file, running <code>git add .</code>, skipping checks with <code>--no-verify</code>, force-pushing, or piping the web into a shell.</li>' +
+          '<li><b>A pre-commit scan</b> — checks what you\'re about to commit for secrets before it\'s saved.</li>' +
+          '<li><b>CI on GitHub</b> — scans again on every push, as a backstop.</li>' +
+        '</ul>' +
+        '<div class="note stop"><span class="lbl">If you see "BLOCKED by agent-guard"</span>That\'s the system working, not an error. It\'s stopping something unsafe. Read the reason, and never try to disable the guard to get past it.</div>' +
+        '<p style="color:var(--muted);font-size:.9rem">Real secrets live in local files that end in their real name (like <code>local.properties</code>) and are git-ignored. You copy a <code>.example</code> file, fill in your values, and those never leave your machine.</p>'
+    },
+    {
+      n: "06",
+      title: "How to talk to the agent",
+      lede: "The difference between a frustrating session and a productive one is how you drive.",
+      body:
+        '<ul>' +
+          '<li><b>Small, specific tasks.</b> "Add a toolbar button that drops a marker" beats "build my plugin."</li>' +
+          '<li><b>Make it plan first</b> for anything big or destructive. Read the plan before you say go.</li>' +
+          '<li><b>Review every diff</b> before you let it commit. You stay in charge of what gets saved.</li>' +
+          '<li><b>Never let it</b> <code>git add .</code>, disable a hook, or push without your say-so. (The guard blocks most of this anyway.)</li>' +
+        '</ul>' +
+        '<div class="note"><span class="lbl">A good first line</span>Point the agent at the rules before anything else — the next card has prompts you can copy.</div>'
+    },
+    {
+      n: "07",
+      title: "Plugin ideas to start with",
+      lede: "Small, finishable projects that teach the whole loop. Pick one and build it.",
+      body:
+        '<div class="ideas">' +
+          '<div class="idea"><span class="plat">ATAK</span><h3>QuickNote</h3><p>Drop a timestamped note at your current location as a CoT marker.</p></div>' +
+          '<div class="idea"><span class="plat">ATAK</span><h3>RangeRings</h3><p>Draw concentric distance rings around a point you tap on the map.</p></div>' +
+          '<div class="idea"><span class="plat">WinTAK</span><h3>MapMarker</h3><p>A toolbar button that places a labeled marker at the map center.</p></div>' +
+          '<div class="idea"><span class="plat">WinTAK</span><h3>CoT Logger</h3><p>A side panel that lists incoming CoT events as they arrive.</p></div>' +
+          '<div class="idea"><span class="plat">WebTAK</span><h3>Overlay Toggle</h3><p>A control that shows and hides a custom map overlay layer.</p></div>' +
+          '<div class="idea"><span class="plat">Infra</span><h3>Config Lint</h3><p>A script that checks a TAK Server compose file for common mistakes.</p></div>' +
+        '</div>' +
+        '<div class="note go"><span class="lbl">Why these</span>Each one touches the full cycle — scaffold, build, run, commit — without needing real mission data or live infrastructure.</div>'
+    },
+    {
+      n: "08",
+      title: "Sample prompts to copy",
+      lede: "Paste these into your AI agent to get moving. Swap the names for whatever you picked.",
+      body:
+        '<div class="prompt-card"><div class="prompt-head"><span class="plat">Any</span><span class="ttl">Orient the agent</span></div>' +
+          '<div class="prompt-body"><button class="copy" data-copy>Copy</button>Read CLAUDE.md and the stack CLAUDE file completely, then summarize the rules you must follow and the two things you must never commit. Don\'t change anything yet.</div></div>' +
+        '<div class="prompt-card"><div class="prompt-head"><span class="plat">ATAK</span><span class="ttl">Scaffold + first feature</span></div>' +
+          '<div class="prompt-body"><button class="copy" data-copy>Copy</button>Plan first: add a toolbar button to this ATAK plugin that drops a timestamped CoT marker at my current location. Show me the plan and the files you\'ll touch before writing code.</div></div>' +
+        '<div class="prompt-card"><div class="prompt-head"><span class="plat">WinTAK</span><span class="ttl">New panel</span></div>' +
+          '<div class="prompt-body"><button class="copy" data-copy>Copy</button>Plan first: add a WinTAK dockable panel that lists incoming CoT events with their callsign and time. Use fabricated sample data, no real mission data.</div></div>' +
+        '<div class="prompt-card"><div class="prompt-head"><span class="plat">Any</span><span class="ttl">Safe commit</span></div>' +
+          '<div class="prompt-body"><button class="copy" data-copy>Copy</button>Stage only the files we changed for this feature — explicitly, not git add . — show me git diff --staged, and wait for my OK before committing.</div></div>'
+    },
+    {
+      n: "09",
+      title: "You're ready",
+      lede: "Do one tiny change end-to-end and you've proven the whole loop works.",
+      body:
+        '<p>Your dry run:</p>' +
+        '<ul>' +
+          '<li>Make a branch: <code>git switch -c chore/smoke-test</code></li>' +
+          '<li>Edit one line in the README.</li>' +
+          '<li>Stage just that file — <code>git add README.md</code>, not <code>.</code></li>' +
+          '<li>Read it back: <code>git diff --staged</code></li>' +
+          '<li>Commit, and watch the secret scan run.</li>' +
+        '</ul>' +
+        '<div class="note go"><span class="lbl">That\'s the whole job</span>Branch, small change, review the diff, let the checks run, commit. Every real feature is just a bigger version of this.</div>' +
+        '<p>When you\'re stuck: <code>docs/TROUBLESHOOTING.md</code> for snags, <code>SECURITY.md</code> for the full policy, and your maintainer before anything you can\'t undo.</p>'
+    }
+  ];
+
+  const card = document.getElementById("card");
+  const prog = document.getElementById("progress");
+  const prevBtn = document.getElementById("prev");
+  const nextBtn = document.getElementById("next");
+  const countEl = document.getElementById("count");
+  let i = 0;
+
+  steps.forEach(function (s, idx) {
+    const b = document.createElement("button");
+    b.setAttribute("role", "tab");
+    b.setAttribute("aria-label", "Step " + (idx + 1));
+    b.addEventListener("click", function () { go(idx); });
+    prog.appendChild(b);
+  });
+  const bars = Array.prototype.slice.call(prog.children);
+
+  function render() {
+    const s = steps[i];
+    card.innerHTML =
+      '<div class="step-meta"><span class="step-num">' + s.n + '</span>' +
+      '<span class="step-of">' + (i + 1) + " / " + steps.length + '</span></div>' +
+      '<h2>' + s.title + '</h2>' +
+      '<p class="lede">' + s.lede + '</p>' + s.body;
+    bars.forEach(function (b, idx) {
+      b.dataset.state = idx < i ? "done" : idx === i ? "current" : "todo";
+    });
+    prevBtn.disabled = i === 0;
+    nextBtn.textContent = i === steps.length - 1 ? "Done ✓" : "Next →";
+    countEl.textContent = "Card " + (i + 1) + " of " + steps.length;
+    wireCopy();
+    try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (e) { window.scrollTo(0, 0); }
+  }
+
+  function go(n) {
+    const next = Math.max(0, Math.min(steps.length - 1, n));
+    if (next === i) return;
+    card.classList.add("swap");
+    setTimeout(function () { i = next; render(); card.classList.remove("swap"); }, 120);
+  }
+
+  function wireCopy() {
+    card.querySelectorAll("[data-copy]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        const host = btn.parentElement;
+        const text = host.querySelector("code")
+          ? host.querySelector("code").textContent
+          : host.textContent.replace(/^Copy/, "").trim();
+        const done = function () { btn.textContent = "Copied"; btn.classList.add("ok");
+          setTimeout(function () { btn.textContent = "Copy"; btn.classList.remove("ok"); }, 1400); };
+        try {
+          navigator.clipboard.writeText(text).then(done, function () { fallback(text, done); });
+        } catch (e) { fallback(text, done); }
+      });
+    });
+  }
+  function fallback(text, done) {
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      document.execCommand("copy"); document.body.removeChild(ta); done();
+    } catch (e) { /* give up quietly */ }
+  }
+
+  prevBtn.addEventListener("click", function () { go(i - 1); });
+  nextBtn.addEventListener("click", function () { if (i < steps.length - 1) go(i + 1); });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowRight") go(i + 1);
+    else if (e.key === "ArrowLeft") go(i - 1);
+  });
+
+  const themeBtn = document.getElementById("themeBtn");
+  themeBtn.addEventListener("click", function () {
+    const root = document.documentElement;
+    const isDark = root.getAttribute("data-theme") === "dark" ||
+      (!root.getAttribute("data-theme") && window.matchMedia("(prefers-color-scheme: dark)").matches);
+    root.setAttribute("data-theme", isDark ? "light" : "dark");
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
