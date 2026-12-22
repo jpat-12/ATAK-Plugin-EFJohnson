@@ -1,9 +1,35 @@
 # EF Johnson 5112 ATAK Plugin
 
-A planned ATAK-CIV plugin that sends and receives Cursor on Target (CoT) data, such as
-position (PLI), chat and map points, over VHF P25 using an EF Johnson 5112 portable radio
-as a packet data modem. There is no cloud service and no subscription: the plugin talks to
-the radio over a wired serial link, and the radio carries the data over the air.
+Send positions, chat and map points between ATAK devices over a **VHF radio**, with no internet, phone signal or server.
+An Android device running ATAK is wired to an EF Johnson 5112 portable radio, and the radio carries the data to every
+other radio on the channel.
+
+> **Not ready for field use.** This is a development build (v0.1.0) for developers. There is no APK to download, and it
+> hasn't been run in ATAK or connected to a real radio. It works with a **simulated radio** so the design can be tried
+> first.
+
+**The words used here**
+
+| Word | Meaning |
+|---|---|
+| **ATAK** | Team Awareness Kit for Android: a map app that shows a team where everyone is |
+| **Plugin** | An add-on for ATAK |
+| **PLI** | Position Location Information: where you are |
+| **CoT** | Cursor on Target: the message format ATAK uses |
+| **P25** | The digital radio standard that public-safety radios use |
+
+**What you can do today**
+
+- **Try the core without a radio or the ATAK SDK.** You need JDK 17 and git:
+
+  ```bash
+  git clone https://github.com/jpat-12/ATAK-Plugin-EFJohnson.git
+  cd ATAK-Plugin-EFJohnson
+  ./gradlew -p core test
+  ```
+
+- **Build the plugin** and run it with simulated units: see [Compilation](#compilation).
+- **Check whether your radio could work:** see [Status](#status) and [Equipment required](#equipment-required).
 
 _________________________________________________________________
 ## PURPOSE AND CAPABILITIES
@@ -99,18 +125,18 @@ _________________________________________________________________
 _________________________________________________________________
 ## COMPILATION
 
-Two Gradle builds, laid out like Jon's other ATAK 5.6 plugins:
+Two Gradle builds, one for the radio logic and one for the ATAK plugin:
 
 - `core/` (efj-core): plain Java 17, no Android or ATAK classes. Framing, envelope, queue,
   pacing, link and simulator. Tests: `./gradlew -p core test` (needs no SDK; CI runs it).
 - `app/`: the ATAK-CIV **5.6.0** plugin. Copy `local.properties.example` to
-  `local.properties`, point it at the SDK, put `main.jar` in `app/libs/` (gitignored), then
+  `local.properties`, point it at the SDK (a free download from [tak.gov](https://tak.gov)), put `main.jar` in `app/libs/` (gitignored), then
   `./gradlew assembleCivDebug`. The APK is not built in public CI, because the SDK is
   licence-restricted.
 
 The app pulls `usb-serial-for-android` 3.11.0 from JitPack, restricted to that one group.
 The debug build signs with `app/build/android_keystore`; copy the SDK's template debug
-keystore there, as for Jon's other 5.6 plugins.
+keystore there.
 
 _________________________________________________________________
 ## DOCUMENTS
