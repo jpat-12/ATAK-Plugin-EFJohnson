@@ -6,6 +6,10 @@ import com.efjlink.core.cot.MessageClass;
 import com.efjlink.core.framing.FrameCodec;
 import com.efjlink.core.framing.FrameDecoder;
 import com.efjlink.core.framing.FrameSink;
+import com.efjlink.core.position.NmeaPositionParser;
+import com.efjlink.core.position.NmeaScanner;
+import com.efjlink.core.position.RadioPosition;
+import com.efjlink.core.position.RadioPositionCot;
 import com.efjlink.core.queue.OutboundMessage;
 import com.efjlink.core.queue.TxQueue;
 import com.efjlink.core.radio.RadioTransport;
@@ -22,6 +26,9 @@ import java.util.Random;
  * the {@link FrameCodec}. In: bytes from the transport are deframed, unwrapped,
  * checked with {@link CotInfo}, de-duplicated, and handed to the {@link Listener}.
  * Our own messages heard back, and anything already seen, are dropped.
+ *
+ * <p>Radios with their own GPS may also send plain NMEA positions. Those are read
+ * by the {@link NmeaScanner} and reach the listener as a CoT marker per radio.
  */
 public final class RadioLink implements RadioTransport.Listener, FrameSink {
 
@@ -33,10 +40,13 @@ public final class RadioLink implements RadioTransport.Listener, FrameSink {
     }
 
     private static final long DEDUPE_TTL_MILLIS = 10 * 60 * 1000L;
+    /** Radios report on push-to-talk or on a slow timer, so keep their markers longer than a PLI. */
+    private static final long RADIO_POSITION_STALE_SECONDS = 10 * 60;
 
     private final RadioTransport transport;
     private final FrameCodec codec;
     private final FrameDecoder decoder;
+    private final NmeaScanner nmea = new NmeaScanner(this::onNmeaLine);
     private final ChannelPacer pacer;
     private final Scheduler scheduler;
     private final Listener listener;
@@ -63,6 +73,7 @@ public final class RadioLink implements RadioTransport.Listener, FrameSink {
     public void open() {
         open = true;
         decoder.reset();
+        nmea.reset();
         pacer.start(scheduler.now());
         transport.open(this);
     }
@@ -152,6 +163,7 @@ public final class RadioLink implements RadioTransport.Listener, FrameSink {
         synchronized (stats) {
             stats.bytesReceived += len;
         }
+        nmea.accept(buf, off, len);
         decoder.accept(buf, off, len);
     }
 
@@ -159,6 +171,7 @@ public final class RadioLink implements RadioTransport.Listener, FrameSink {
     public void onStateChanged(RadioTransport.State state, String detail) {
         if (state != RadioTransport.State.CONNECTED) {
             decoder.reset();
+            nmea.reset();
         }
         listener.onTransportState(state, detail);
     }
@@ -169,6 +182,9 @@ public final class RadioLink implements RadioTransport.Listener, FrameSink {
     public void onFrame(byte[] payload) {
         final long now = scheduler.now();
         pacer.onReceive(now);
+        if (payload.length > 0 && (payload[0] == '$' || payload[0] == '\\')) {
+            return; // NMEA text; the scanner in onBytes has already read it.
+        }
         final String xml;
         try {
             xml = Envelope.unwrap(payload);
@@ -189,6 +205,45 @@ public final class RadioLink implements RadioTransport.Listener, FrameSink {
         }
         synchronized (stats) {
             stats.framesReceived++;
+            stats.lastReceivedAt = now;
+        }
+        listener.onCotReceived(xml, info);
+    }
+
+    private void onNmeaLine(String line) {
+        final long now = scheduler.now();
+        final NmeaPositionParser.Result r = NmeaPositionParser.parse(line);
+        switch (r.status) {
+            case FIX:
+                onRadioPosition(r.position, line, now);
+                break;
+            case NO_FIX:
+                pacer.onReceive(now);
+                synchronized (stats) {
+                    stats.radioNoFix++;
+                }
+                break;
+            case IGNORED:
+                break;
+            default:
+                receiveError("GPS sentence: " + r.reason);
+        }
+    }
+
+    private void onRadioPosition(RadioPosition p, String line, long now) {
+        pacer.onReceive(now);
+        // The sentence carries its own UTC time, so an identical line is a repeat of the same report.
+        if (recent.seenBefore(line, now)) {
+            synchronized (stats) {
+                stats.duplicates++;
+            }
+            return;
+        }
+        final String xml = RadioPositionCot.build(p, now, RADIO_POSITION_STALE_SECONDS);
+        final CotInfo info = CotInfo.parse(xml);
+        synchronized (stats) {
+            stats.framesReceived++;
+            stats.radioPositions++;
             stats.lastReceivedAt = now;
         }
         listener.onCotReceived(xml, info);

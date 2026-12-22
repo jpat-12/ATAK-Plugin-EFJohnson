@@ -169,6 +169,10 @@ public class EfjLinkPlugin implements IPlugin, LinkController.StateListener {
             b.append(String.format(Locale.US, "Sent %d messages (%s, %.1f s on air)\n",
                     s.framesSent, bytes(s.bytesSent), s.airtimeMillis / 1000.0));
             b.append(String.format(Locale.US, "Received %d messages (%s)\n", s.framesReceived, bytes(s.bytesReceived)));
+            if (s.radioPositions > 0 || s.radioNoFix > 0) {
+                b.append(String.format(Locale.US, "Radio GPS positions %d, no satellite fix %d\n",
+                        s.radioPositions, s.radioNoFix));
+            }
             b.append("Waiting to send: ").append(s.queueDepth).append('\n');
             b.append("Last heard: ").append(ago(s.lastReceivedAt, now)).append('\n');
             if (s.receiveErrors > 0 || s.dropped > 0) {
@@ -216,6 +220,8 @@ public class EfjLinkPlugin implements IPlugin, LinkController.StateListener {
 
         check(R.id.compress, s.compress, v -> controller.settings().toBuilder().compress(v).build());
         check(R.id.send_chat, s.sendChat, v -> controller.settings().toBuilder().sendChat(v).build());
+        check(R.id.sim_radio_gps, s.simulatedRadioGps,
+                v -> controller.settings().toBuilder().simulatedRadioGps(v).build());
         check(R.id.send_map, s.sendMapData, v -> controller.settings().toBuilder().sendMapData(v).build());
     }
 

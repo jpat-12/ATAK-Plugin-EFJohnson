@@ -181,7 +181,7 @@ Facts the code can't show. `CLAUDE.stack.md` holds the template's ATAK rules. Pl
 `FEASIBILITY_REPORT.md`, `docs/DECISION.md`, `docs/P25-DATA-CHECK.md`.
 
 - The plugin ("EFJ P25 Link") sends CoT over VHF P25 packet data through an EF Johnson
-  5112 on a USB serial cable. As of v0.1.0 it has only run against the **simulated radio**;
+  5112 on a USB serial cable. As of v0.1.1 it has only run against the **simulated radio**;
   nobody has confirmed the radio's serial data format. Don't describe the USB transport as
   working until it has been tested on a radio.
 - Two builds: `core/` (efj-core, plain Java 17, no Android or ATAK classes) and `app/`
@@ -198,6 +198,9 @@ Facts the code can't show. `CLAUDE.stack.md` holds the template's ATAK rules. Pl
   bump `Envelope.VERSION` rather than reuse it.
 - Received CoT is untrusted (anyone on the channel can send it). `CotInfo.parse` refuses
   DOCTYPE/entities and `Envelope` caps inflated size; keep both checks in front of ATAK's parser.
+- Radios' own GPS positions (NMEA RMC/GGA/GLL) are read by `NmeaScanner` and
+  `NmeaPositionParser`, beside the frame decoder. Taking the unit id from an NMEA TAG block is
+  an assumption; change it when a real radio's output has been captured.
 - Simulated units and all test CoT are fabricated (`SIM-n`, `efjlink-sim-n`). No real
   callsigns, positions, frequencies or NACs in the repo.
 - `usb-serial-for-android` comes from JitPack, limited by `exclusiveContent` to the

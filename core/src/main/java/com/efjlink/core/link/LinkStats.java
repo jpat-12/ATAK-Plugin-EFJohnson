@@ -7,6 +7,10 @@ public final class LinkStats {
     public long bytesSent;
     public long framesReceived;
     public long bytesReceived;
+    /** Positions reported by radios' own GPS receivers. Also counted in {@link #framesReceived}. */
+    public long radioPositions;
+    /** GPS reports from radios that had no satellite fix. */
+    public long radioNoFix;
     /** Frames that failed framing, envelope or CoT checks. */
     public long receiveErrors;
     /** Frames that arrived twice, or our own messages heard back. */
@@ -25,6 +29,8 @@ public final class LinkStats {
         s.bytesSent = bytesSent;
         s.framesReceived = framesReceived;
         s.bytesReceived = bytesReceived;
+        s.radioPositions = radioPositions;
+        s.radioNoFix = radioNoFix;
         s.receiveErrors = receiveErrors;
         s.duplicates = duplicates;
         s.dropped = dropped;

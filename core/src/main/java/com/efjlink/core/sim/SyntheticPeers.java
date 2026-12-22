@@ -8,6 +8,7 @@ import com.efjlink.core.link.RadioLink;
 import com.efjlink.core.link.Scheduler;
 import com.efjlink.core.radio.RadioTransport;
 
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -19,6 +20,9 @@ import java.util.Random;
  * queue, pacing, framing and channel as the operator's, and collide with them
  * the same way. They walk slowly around a centre point the caller supplies,
  * normally the operator's own position.
+ *
+ * <p>With {@link LinkSettings#simulatedRadioGps} there is also one radio with no
+ * tablet behind it, unit {@code SIM-GPS}, that reports only its own GPS position.
  *
  * <p>All names and positions are synthetic: callsigns are {@code SIM-1},
  * {@code SIM-2} and so on, and uids start {@code efjlink-sim-}.
@@ -53,7 +57,15 @@ public final class SyntheticPeers {
 
     private static final double METRES_PER_DEGREE = 111_320.0;
 
+    /** Unit id of the simulated radio that sends only GPS sentences. */
+    public static final String GPS_UNIT = "SIM-GPS";
+    private static final double GPS_RADIUS_METRES = 600;
+
     private final List<Peer> peers = new ArrayList<>();
+    private final SimulatedChannel channel;
+    private SimulatedRadio gpsRadio;
+    private double gpsAngle;
+    private long nextGpsAt;
     private final Scheduler scheduler;
     private final Centre centre;
     private final long pliIntervalMillis;
@@ -61,6 +73,7 @@ public final class SyntheticPeers {
 
     public SyntheticPeers(SimulatedChannel channel, LinkSettings settings, Scheduler scheduler,
                           Random random, Centre centre) {
+        this.channel = channel;
         this.scheduler = scheduler;
         this.centre = centre;
         this.pliIntervalMillis = settings.pliIntervalSeconds * 1000L;
@@ -88,17 +101,37 @@ public final class SyntheticPeers {
                     random.nextDouble() * 2 * Math.PI,
                     scheduler.now() + random.nextInt((int) Math.max(1, pliIntervalMillis))));
         }
+        if (settings.simulatedRadioGps) {
+            gpsRadio = channel.newRadio(GPS_UNIT);
+            nextGpsAt = scheduler.now() + pliIntervalMillis / 2;
+        }
     }
 
     public void start() {
         for (Peer p : peers) {
             p.link.open();
         }
+        if (gpsRadio != null) {
+            gpsRadio.open(new RadioTransport.Listener() {
+                @Override
+                public void onBytes(byte[] buf, int off, int len) {
+                    // A radio on its own shows nothing it hears.
+                }
+
+                @Override
+                public void onStateChanged(RadioTransport.State state, String detail) {
+                    // Simulated radios have no failure modes worth reporting.
+                }
+            });
+        }
     }
 
     public void stop() {
         for (Peer p : peers) {
             p.link.close();
+        }
+        if (gpsRadio != null) {
+            gpsRadio.close();
         }
     }
 
@@ -129,6 +162,15 @@ public final class SyntheticPeers {
                 p.nextPliAt = now + pliIntervalMillis;
             }
             p.link.pump();
+        }
+        if (gpsRadio != null && c != null && now >= nextGpsAt && !channel.busy()) {
+            // Straight out of the radio with no link header: this is what the parser has to cope with.
+            gpsAngle += 0.05;
+            final double lat = c[0] + GPS_RADIUS_METRES * Math.cos(gpsAngle) / METRES_PER_DEGREE;
+            final double lon = c[1] + GPS_RADIUS_METRES * Math.sin(gpsAngle)
+                    / (METRES_PER_DEGREE * Math.max(0.01, Math.cos(Math.toRadians(c[0]))));
+            gpsRadio.write(SyntheticNmea.rmc(GPS_UNIT, lat, lon, now).getBytes(StandardCharsets.US_ASCII));
+            nextGpsAt = now + pliIntervalMillis;
         }
     }
 
