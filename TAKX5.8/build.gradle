@@ -1,0 +1,103 @@
+plugins {
+    id 'java'
+}
+
+group = 'com.efjlink.takx'
+description = 'EFJ P25 Link for TAKX'
+// One version for the whole suite. @PluginSpecification needs a compile-time constant, so
+// EfjLinkConstants repeats it and this check keeps the two the same.
+version = file('../VERSION').text.trim()
+def constantsVersion = (file('src/main/java/com/efjlink/takx/EfjLinkConstants.java').text =~ /VERSION\s*=\s*"([^"]+)"/)[0][1]
+if (constantsVersion != version) {
+    throw new GradleException("EfjLinkConstants.VERSION is ${constantsVersion} but ../VERSION is ${version}.")
+}
+
+// The TAKX API jars come out of an installed TAKX, as in the SDK's offline sample plugin.
+def os = org.gradle.internal.os.OperatingSystem.current()
+def defaultInstallDir = os.isWindows() ? 'C:/Program Files/TAKX-CIV'
+        : os.isMacOsX() ? '/Applications/TAKX-CIV' : '/opt/TAKX-CIV'
+ext {
+    takxInstallDir = findProperty('takxInstallDir') ?: defaultInstallDir
+    platform = os.isWindows() ? 'win' : os.isMacOsX() ? 'macos' : 'linux'
+    useTakxInstall = new File("${takxInstallDir}/load/platform-${takxVersion}.jar").exists()
+            && !project.hasProperty('useStubs')
+}
+
+repositories {
+    if (useTakxInstall) {
+        flatDir {
+            dirs "${takxInstallDir}/load", "${takxInstallDir}/lib", "${takxInstallDir}/plugins",
+                    "${takxInstallDir}/modules/gov/tak/kernel/main"
+        }
+    }
+    mavenCentral()
+}
+
+configurations {
+    // Goes into the plugin jar's lib/ folder, from which TAKX loads a plugin's own libraries.
+    includeInJar { transitive = true }
+    implementation.extendsFrom includeInJar
+}
+
+dependencies {
+    if (useTakxInstall) {
+        // Provided by TAKX at runtime: compile against them, never bundle them.
+        compileOnly "gov.takx:platform:$takxVersion"
+        compileOnly "gov.tak.kernel:takkernel-shared:$takKernelVersion"
+        compileOnly "gov.tak.kernel:takkernel-engine:$takKernelVersion"
+        compileOnly "gov.tak.kernel:takkernel-engine-rt-${platform}64:$takKernelVersion"
+        compileOnly "gov.nasa:worldwind:$worldwindVersion"
+    } else {
+        compileOnly project(':takx-api-stubs')
+    }
+    compileOnly 'jakarta.enterprise:jakarta.enterprise.cdi-api:4.0.1'
+    compileOnly 'org.slf4j:slf4j-api:2.0.17'
+
+    includeInJar 'com.efjlink:efj-core'
+    // Serial ports on Windows, Linux and macOS. Dual licensed; used here under Apache 2.0.
+    includeInJar 'com.fazecast:jSerialComm:2.11.0'
+
+    testImplementation 'junit:junit:4.13.2'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 17   // TAKX 5.x runs on Java 17; any JDK 17+ can build
+    options.encoding = 'UTF-8'
+    options.compilerArgs += ['-Xlint:all', '-Xlint:-processing', '-Xlint:-classfile', '-Werror']
+}
+
+test {
+    systemProperty 'java.awt.headless', 'true'
+    systemProperty 'efjlink.screenshot', findProperty('screenshot') ?: ''
+    testLogging {
+        events 'failed', 'skipped'
+        exceptionFormat 'full'
+    }
+}
+
+jar {
+    into('lib') { from configurations.includeInJar }
+    manifest {
+        attributes('Implementation-Title': 'EFJ P25 Link for TAKX', 'Implementation-Version': version)
+    }
+}
+
+gradle.taskGraph.whenReady {
+    if (!useTakxInstall) {
+        logger.warn("EFJ P25 Link: no TAKX at '${takxInstallDir}', compiling against the API stubs. " +
+                "Pass -PtakxInstallDir=<your TAKX folder> for a build to install.")
+    }
+}
+
+tasks.register('install', Copy) {
+    group = 'build'
+    description = 'Copy the plugin jar to <takxInstallDir>/plugins'
+    dependsOn 'build'
+    from tasks.jar.archiveFile
+    into "${takxInstallDir}/plugins"
+    doFirst {
+        if (!new File("${takxInstallDir}").isDirectory()) {
+            throw new GradleException("No TAKX folder at '${takxInstallDir}'. Pass -PtakxInstallDir=<your TAKX folder>.")
+        }
+    }
+}

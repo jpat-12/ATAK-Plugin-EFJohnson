@@ -1,0 +1,7 @@
+rootProject.name = 'plugin.efjlink'
+
+// The library shared with the ATAK plugins: framing, queue, pacing, radio GPS parser, simulator.
+includeBuild('../core')
+
+// Compile-only stand-ins for the TAKX 5.8.0 API, used when no TAKX is installed (CI). See README.md.
+include 'takx-api-stubs'

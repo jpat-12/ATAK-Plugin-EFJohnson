@@ -5,7 +5,7 @@ plugins {
 }
 
 group = 'com.efjlink'
-version = '0.1.1'
+version = file('../VERSION').text.trim()
 
 repositories {
     mavenCentral()
@@ -17,7 +17,7 @@ dependencies {
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
-    // Same language level as the plugin (app/build.gradle); any JDK 17+ can build it.
+    // Same language level as the plugin (ATAK5.6/app/build.gradle); any JDK 17+ can build it.
     options.release = 17
     options.compilerArgs += ['-Xlint:all', '-Werror']
 }

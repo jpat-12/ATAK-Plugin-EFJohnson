@@ -2,13 +2,16 @@ name: CI
 
 # What public CI can build for this repository, and what it cannot:
 #
-#   * core/ (efj-core) needs no ATAK SDK. Its unit tests run here on every
+#   * core/ (efj-core) needs no TAK SDK. Its unit tests run here on every
 #     push and pull request, through the committed, checksum-pinned Gradle
 #     wrapper, on the runner's preinstalled JDK 17. (The image's default JDK is
 #     newer than Gradle 8.13 supports, so JAVA_HOME is pointed at 17 explicitly.)
-#   * app/ (the ATAK plugin APK) needs the ATAK-CIV SDK and main.jar, which are
+#   * TAKX5.8/ compiles against the committed API stubs (takx-api-stubs/), with
+#     its own tests. That jar proves the code compiles; the one to install is
+#     built against a real TAKX install (TAKX5.8/README.md).
+#   * ATAK5.6/ and ATAK5.7/ (the ATAK plugin APKs) need the ATAK-CIV SDK and main.jar, which are
 #     licence-restricted and must never be stored in this repository or its
-#     secrets. It is built locally (README "Build") or by the TAK Product Center
+#     secrets. It is built locally (README "Compilation") or by the TAK Product Center
 #     pipeline. Do not add an APK job that downloads the SDK here.
 
 on:
@@ -33,7 +36,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Unit tests (no ATAK SDK)
+      - name: Unit tests (no TAK SDK)
         run: |
           if [ -z "${JAVA_HOME_17_X64:-}" ]; then
             echo "The runner image has no preinstalled JDK 17 (JAVA_HOME_17_X64 is unset)." >&2
@@ -41,7 +44,7 @@ jobs:
           fi
           export JAVA_HOME="$JAVA_HOME_17_X64"
           "$JAVA_HOME/bin/java" -version
-          ./gradlew --no-daemon -p core test
+          ./ATAK5.6/gradlew --no-daemon -p core test
 
       - name: Keep the test report
         if: failure()
@@ -50,3 +53,20 @@ jobs:
           name: core-test-report
           path: core/build/reports/tests/test
           retention-days: 14
+
+  takx:
+    name: TAKX plugin (API stubs)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build and test (no TAKX SDK)
+        run: |
+          if [ -z "${JAVA_HOME_17_X64:-}" ]; then
+            echo "The runner image has no preinstalled JDK 17 (JAVA_HOME_17_X64 is unset)." >&2
+            exit 1
+          fi
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          ./TAKX5.8/gradlew --no-daemon -p TAKX5.8 build

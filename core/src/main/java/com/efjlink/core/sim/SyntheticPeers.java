@@ -6,6 +6,7 @@ import com.efjlink.core.cot.MessageClass;
 import com.efjlink.core.cot.PliBuilder;
 import com.efjlink.core.link.RadioLink;
 import com.efjlink.core.link.Scheduler;
+import com.efjlink.core.position.RadioPositionCot;
 import com.efjlink.core.radio.RadioTransport;
 
 import java.nio.charset.StandardCharsets;
@@ -55,6 +56,7 @@ public final class SyntheticPeers {
         }
     }
 
+    private static final String UID_PREFIX = "efjlink-sim-";
     private static final double METRES_PER_DEGREE = 111_320.0;
 
     /** Unit id of the simulated radio that sends only GPS sentences. */
@@ -80,6 +82,10 @@ public final class SyntheticPeers {
         final RadioLink.Listener sink = new RadioLink.Listener() {
             @Override
             public void onCotReceived(String xml, CotInfo info) {
+                // The fake units also hear each other; only the operator's messages are interesting.
+                if (info.uid.startsWith(UID_PREFIX) || info.uid.startsWith(RadioPositionCot.UID_PREFIX)) {
+                    return;
+                }
                 synchronized (SyntheticPeers.this) {
                     received++;
                 }
@@ -91,7 +97,7 @@ public final class SyntheticPeers {
             }
         };
         for (int i = 1; i <= settings.simulatedPeers; i++) {
-            final String uid = "efjlink-sim-" + i;
+            final String uid = UID_PREFIX + i;
             final RadioLink link = new RadioLink(channel.newRadio("SIM-" + i), settings, scheduler,
                     new Random(random.nextLong()), uid, sink);
             peers.add(new Peer(uid, "SIM-" + i, link,
@@ -178,7 +184,7 @@ public final class SyntheticPeers {
         return peers.size();
     }
 
-    /** Messages from the operator that the fake units heard. */
+    /** Copies of the operator's messages that the fake units heard, all units added together. */
     public synchronized long received() {
         return received;
     }
