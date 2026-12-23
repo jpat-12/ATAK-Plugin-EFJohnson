@@ -181,18 +181,24 @@ Facts the code can't show. `CLAUDE.stack.md` holds the template's ATAK rules. Pl
 `FEASIBILITY_REPORT.md`, `docs/DECISION.md`, `docs/P25-DATA-CHECK.md`.
 
 - The plugin ("EFJ P25 Link") sends CoT over VHF P25 packet data through an EF Johnson
-  5112 on a USB serial cable. As of v0.1.1 it has only run against the **simulated radio**;
+  5112 on a USB serial cable. As of v0.1.2 it has only run against the **simulated radio**;
   nobody has confirmed the radio's serial data format. Don't describe the USB transport as
   working until it has been tested on a radio.
-- Two builds: `core/` (efj-core, plain Java 17, no Android or ATAK classes) and `app/`
-  (the ATAK plugin, which pulls core in through `includeBuild('core')`). Put every rule
-  that can be tested without ATAK in core.
-- Target ATAK-CIV **5.6.0** (`ATAK_VERSION` in `app/build.gradle`). AGP 8.9.0, Gradle 8.13
-  wrapper (checksum-pinned), as in Jon's other 5.6 plugins.
-- Core tests: `./gradlew -p core test` (or `gradle -p core test`). Needs no SDK; CI runs it.
-- APK: `./gradlew assembleCivDebug` with `local.properties` pointing at the SDK and
-  `main.jar` in `app/libs/` (gitignored). The APK is not built in public CI, by design.
-- Version: `PLUGIN_VERSION` in `app/build.gradle`. Bump PATCH only unless Jon says otherwise.
+- One folder per TAK client, all using `core/` (efj-core, plain Java 17, no Android or TAK
+  classes) through `includeBuild('../core')`. Put every rule that can be tested without a
+  TAK client in core. `LinkSession` is the shared session; `LinkController` (ATAK) and
+  `TakxHost` (TAKX) only connect it to their client.
+- `ATAK5.6/`: ATAK-CIV **5.6.0**, AGP 8.9.0, Gradle 8.13 wrapper (checksum-pinned).
+  `ATAK5.7/`: ATAK-CIV **5.7.0**; it has only build files and compiles the source in
+  `ATAK5.6/app/src/main`. Change both `app/build.gradle` files together.
+- `TAKX5.8/`: TAKX **5.8.0**, Swing. Compiles against `takx-api-stubs/` when no TAKX is
+  installed. After changing a TAKX call or a stub, run `tools/check_takx_api.py` against the
+  SDK's javadoc jar: a stub with the wrong signature compiles and then fails inside TAKX.
+- Core tests: `./ATAK5.6/gradlew -p core test`. Needs no SDK; CI runs it and the TAKX build.
+- APK: `./gradlew assembleCivDebug` in the client folder, with `local.properties` pointing at
+  the SDK and `main.jar` in `app/libs/` (gitignored). Not built in public CI, by design.
+- Version: the `VERSION` file, for every client. `EfjLinkConstants.VERSION` (TAKX) must match;
+  the build checks it. Bump PATCH only unless Jon says otherwise.
 - The over-the-air format is the 3-byte `Envelope` header (`0xEF`, version 1, flags) inside
   a `FrameCodec` frame. Changing either breaks interop with radios running older builds:
   bump `Envelope.VERSION` rather than reuse it.
@@ -204,7 +210,7 @@ Facts the code can't show. `CLAUDE.stack.md` holds the template's ATAK rules. Pl
 - Simulated units and all test CoT are fabricated (`SIM-n`, `efjlink-sim-n`). No real
   callsigns, positions, frequencies or NACs in the repo.
 - `usb-serial-for-android` comes from JitPack, limited by `exclusiveContent` to the
-  `com.github.mik3y` group. The repository block lives in `app/build.gradle` above
+  `com.github.mik3y` group. The repository block lives in each ATAK `app/build.gradle` above
   `apply plugin: 'atak-takdev-plugin'`: settings-level repositories are ignored once
   takdev adds its own, and after it is applied the list can't change. Keep the restriction.
 - The plugin code must not call `java.time` (lint NewApi on minSdk 21); `CotTime` uses

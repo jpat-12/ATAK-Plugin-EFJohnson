@@ -3,7 +3,6 @@
 
 # Build output
 build/
-app/build/
 **/build/
 dist/
 *.apk
@@ -44,7 +43,7 @@ token.json
 
 # ATAK-CIV SDK — license-restricted, not redistributable
 main.jar
-app/libs/main.jar
+**/app/libs/main.jar
 atak-gradle-takdev.jar
 # Unpacked by the takdev plugin on every build
 .takdev/
@@ -52,7 +51,7 @@ atak-gradle-takdev.jar
 !**/takdevlint.aar
 
 # Generated source & ProGuard
-app/src/main/gen/
+**/app/src/main/gen/
 proguard*mapping.txt
 
 # Captures (contain tokens/cookies)

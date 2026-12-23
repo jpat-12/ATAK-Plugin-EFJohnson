@@ -1,0 +1,247 @@
+////////////////////////////////////////////////////////////////////////////////
+//
+// PLUGIN_VERSION comes from ../VERSION, shared by every client in the suite.
+// ATAK_VERSION   is the one ATAK release this plugin loads in. A 5.7 build will
+//                not load in 5.6.
+//
+// Adapted from the ATAK-CIV 5.7.0.12 SDK plugin template. The SDK, main.jar and the
+// takdev jar stay on the developer's machine, referenced from local.properties.
+//
+////////////////////////////////////////////////////////////////////////////////
+
+buildscript {
+
+    // One version for the whole suite; see CLAUDE.md section 9.
+    ext.PLUGIN_VERSION = new File(rootDir, '../VERSION').text.trim()
+    ext.ATAK_VERSION = '5.7.0'
+
+    def takdevVersion = '3.+'
+
+    def getValueFromPropertiesFile = { propFile, key ->
+        if(!propFile.isFile() || !propFile.canRead())
+            return null
+        def prop = new Properties()
+        def reader = propFile.newReader()
+        try {
+            prop.load(reader)
+        } finally {
+            reader.close()
+        }
+        return prop.get(key)
+    }
+
+    def getProperty = { name, defValue ->
+        def prop = project.properties[name] ?:
+                getValueFromPropertiesFile(project.rootProject.file('local.properties'), name)
+        return (null == prop) ? defValue : prop
+    }
+
+    def urlKey = 'takrepo.url'
+
+    ext.isDevKitEnabled = { ->
+        return getProperty(urlKey, null) != null
+    }
+
+    ext.takrepoUrl = getProperty(urlKey, 'https://localhost/')
+    ext.takrepoUser = getProperty('takrepo.user', 'invalid')
+    ext.takrepoPassword = getProperty('takrepo.password', 'invalid')
+    ext.takdevPlugin = getProperty('takdev.plugin', "${rootDir}/../../../atak-gradle-takdev.jar")
+
+    repositories {
+        google()
+        mavenCentral()
+        mavenLocal()
+        maven {
+            url = takrepoUrl
+            credentials {
+                username = takrepoUser
+                password = takrepoPassword
+            }
+        }
+    }
+    dependencies {
+        if (isDevKitEnabled()) {
+            classpath "com.atakmap.gradle:atak-gradle-takdev:${takdevVersion}"
+        } else {
+            classpath files(takdevPlugin)
+        }
+    }
+}
+
+plugins {
+    id("com.android.application")
+}
+
+// Declared here, not in settings.gradle: the takdev plugin adds its own project
+// repositories (including a https://localhost/ placeholder), and with
+// RepositoriesMode.PREFER_PROJECT that makes Gradle ignore the settings-level list.
+// It must come before the takdev plugin is applied, which locks the repository list.
+// JitPack serves only usb-serial-for-android, so it is limited to that one group.
+repositories {
+    google()
+    mavenCentral()
+    exclusiveContent {
+        forRepository {
+            maven { url = 'https://jitpack.io' }
+        }
+        filter {
+            includeGroup 'com.github.mik3y'
+        }
+    }
+}
+apply plugin: 'atak-takdev-plugin'
+
+// Flavours as in the SDK template. Only civ is built and tested for now.
+def supportedFlavors =
+[
+    [ name : 'civ', default: true ],
+    [ name : 'mil' ],
+    [ name : 'gov' ],
+]
+
+android {
+    compileSdk 36
+    namespace 'com.atakmap.android.efjlink.plugin'
+
+    buildFeatures {
+        buildConfig = true
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    // Required: without it ATAK's inner signing check fails and the plugin will not load.
+    bundle {
+        storeArchive {
+            enable = false
+        }
+    }
+
+    // Debug and release both use the throwaway keystore the takdev plugin
+    // generates in build/. A TPC submission is re-signed by the TAK pipeline;
+    // a real release keystore is never referenced from a tracked file.
+    signingConfigs {
+        debug {
+            storeFile file("${buildDir}/android_keystore")
+            storePassword "tnttnt"
+            keyAlias "wintec_mapping"
+            keyPassword "tnttnt"
+        }
+        release {
+            storeFile file("${buildDir}/android_keystore")
+            storePassword "tnttnt"
+            keyAlias "wintec_mapping"
+            keyPassword "tnttnt"
+        }
+    }
+
+    buildTypes {
+        debug {
+            debuggable true
+            matchingFallbacks = ['sdk']
+        }
+        release {
+            minifyEnabled true
+            proguardFiles 'proguard-gradle.txt', 'proguard-gradle-repackage.txt'
+            signingConfig signingConfigs.release
+            matchingFallbacks = ['odk']
+        }
+    }
+
+    flavorDimensions "application"
+
+    productFlavors {
+        supportedFlavors.each { flav ->
+            "${flav.name}" {
+                getIsDefault().set(flav.default)
+                dimension "application"
+
+                if (!flav.name.equals("civ") && !flav.name.equals("mil")) {
+                     applicationIdSuffix = ".${flav.name}"
+                }
+                matchingFallbacks = ['civ']
+
+                def pluginApiFlavor = flav.name.equals('gov') ? 'CIV' : "${flav.name.toUpperCase()}"
+                manifestPlaceholders = [atakApiVersion: "com.atakmap.app@" + ATAK_VERSION + ".${pluginApiFlavor}"]
+            }
+        }
+        applicationVariants.all { variant ->
+            variant.resValue "string", "versionName", variant.versionName
+        }
+    }
+
+    packagingOptions {
+        resources {
+            excludes += ['META-INF/INDEX.LIST']
+        }
+        // Required: native libraries must be extracted for plugin loading.
+        jniLibs.useLegacyPackaging true
+    }
+
+    sourceSets {
+        main {
+            // Same code as the 5.6 plugin: only the ATAK version differs. If 5.7 ever needs
+            // its own code, give it an app/src/main of its own and drop this line.
+            setRoot('../../ATAK5.6/app/src/main')
+            // Keep the community naming scheme for plugin APKs.
+            setProperty("archivesBaseName", "ATAK-Plugin-" + rootProject.name + "-" + PLUGIN_VERSION + "-" + getVersionName() + "-" + ATAK_VERSION)
+            defaultConfig.versionCode = getVersionCode()
+            defaultConfig.versionName = PLUGIN_VERSION + " (" + getVersionName() + ") - [" + ATAK_VERSION + "]"
+        }
+
+        // Build types live under build-types/<type> so they do not collide with src/.
+        debug.setRoot('build-types/debug')
+        release.setRoot('build-types/release')
+    }
+
+    defaultConfig {
+        minSdkVersion 21
+        targetSdkVersion 34
+
+        def runTasks = gradle.startParameter.taskNames
+        if(runTasks.toString().contains('bundle')) {
+            ndk {
+                abiFilters "armeabi-v7a", "arm64-v8a"
+            }
+        } else {
+            ndk {
+                abiFilters "armeabi-v7a", "arm64-v8a", "x86"
+            }
+        }
+    }
+    lint {
+        abortOnError true
+        checkReleaseBuilds true
+    }
+}
+
+afterEvaluate {
+    // If the takdev plugin has not provided the ATAK ProGuard mapping, give
+    // ProGuard an empty one instead of letting it abort.
+    if (!System.properties.containsKey('atak.proguard.mapping')) {
+        def emptyMapping = new File("${buildDir}/takdev-mapping-fallback.txt")
+        emptyMapping.parentFile.mkdirs()
+        if (!emptyMapping.exists()) emptyMapping.text = ''
+        System.setProperty('atak.proguard.mapping', emptyMapping.absolutePath)
+    }
+
+    project.file('proguard-gradle-repackage.txt').text = "-repackageclasses atakplugin.${rootProject.getName()}"
+}
+
+dependencies {
+    // main.jar is the ATAK API. compileOnly: ATAK provides it at runtime, and it
+    // is never committed (app/libs/main.jar is gitignored).
+    compileOnly fileTree(dir: 'libs', include: ['main.jar'])
+
+    // SDK-free logic (framing, queue, pacing, simulated radio), built from
+    // ../../core by includeBuild in settings.gradle.
+    implementation 'com.efjlink:efj-core'
+
+    // USB serial drivers (FTDI, CP210x, PL2303, CH34x), MIT licence. JitPack only;
+    // see the exclusiveContent block above.
+    implementation 'com.github.mik3y:usb-serial-for-android:3.11.0'
+
+    testImplementation 'junit:junit:4.13.2'
+}

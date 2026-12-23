@@ -1,11 +1,11 @@
 # EF Johnson 5112 ATAK Plugin
 
 Send positions, chat and map points between ATAK devices over a **VHF radio**, with no internet, phone signal or server.
-An Android device running ATAK is wired to an EF Johnson 5112 portable radio, and the radio carries the data to every
+An Android device running ATAK, or a computer running TAKX, is wired to an EF Johnson 5112 portable radio, and the radio carries the data to every
 other radio on the channel.
 
-> **Not ready for field use.** This is a development build (v0.1.0) for developers. There is no APK to download, and it
-> hasn't been run in ATAK or connected to a real radio. It works with a **simulated radio** so the design can be tried
+> **Not ready for field use.** This is a development build (v0.1.2) for developers. There is no download, and it
+> hasn't been run in ATAK or TAKX or connected to a real radio. It works with a **simulated radio** so the design can be tried
 > first.
 
 **The words used here**
@@ -13,7 +13,8 @@ other radio on the channel.
 | Word | Meaning |
 |---|---|
 | **ATAK** | Team Awareness Kit for Android: a map app that shows a team where everyone is |
-| **Plugin** | An add-on for ATAK |
+| **TAKX** | The desktop version of TAK, for Windows, Linux and macOS |
+| **Plugin** | An add-on for ATAK or TAKX |
 | **PLI** | Position Location Information: where you are |
 | **CoT** | Cursor on Target: the message format ATAK uses |
 | **P25** | The digital radio standard that public-safety radios use |
@@ -25,7 +26,7 @@ other radio on the channel.
   ```bash
   git clone https://github.com/jpat-12/ATAK-Plugin-EFJohnson.git
   cd ATAK-Plugin-EFJohnson
-  ./gradlew -p core test
+  ./ATAK5.6/gradlew -p core test
   ```
 
 - **Build the plugin** and run it with simulated units: see [Compilation](#compilation).
@@ -34,7 +35,7 @@ other radio on the channel.
 _________________________________________________________________
 ## PURPOSE AND CAPABILITIES
 
-From [`FEASIBILITY_REPORT.md`](FEASIBILITY_REPORT.md), as built in v0.1.0:
+From [`FEASIBILITY_REPORT.md`](FEASIBILITY_REPORT.md), as built in v0.1.2:
 
 - Sends a compact position report (PLI) from the self marker every 10 to 120 s (30 s
   default), and the chat and map items the user sends, taken from ATAK's pre-send hook
@@ -53,6 +54,8 @@ From [`FEASIBILITY_REPORT.md`](FEASIBILITY_REPORT.md), as built in v0.1.0:
 - Status pane: link state, messages and bytes sent and received, airtime, queue depth,
   last heard, errors. Settings: radio (simulated or USB serial), framing, serial speed,
   PLI interval, compression, whether to send chat and map items, number of simulated units.
+- Reads positions that other radios send from their own GPS (NMEA RMC, GGA and GLL) and shows
+  each radio as a marker. How a real 5112 passes these on is not confirmed.
 - Simulator: a shared channel with airtime, collisions and random loss, and 0 to 5
   fabricated units walking around your position, each with its own simulated radio.
 
@@ -65,8 +68,8 @@ other one. It is not a routed multi-hop mesh.
 _________________________________________________________________
 ## STATUS
 
-**Development build, simulated radio only (v0.1.0).** The plugin is written and its core
-logic is unit-tested, but it has not yet been built into an APK, run in ATAK, or connected
+**Development build, simulated radio only (v0.1.2).** The plugin is written and its core
+logic is unit-tested, but it has not yet been built into an APK, run in ATAK or TAKX, or connected
 to a real 5112. It runs against a **simulated radio** with fabricated units (`SIM-1`,
 `SIM-2`, ...) so the queue, framing, pacing and status screen can be used before a radio is
 available. The go/no-go summary is in [`docs/DECISION.md`](docs/DECISION.md); desk research
@@ -125,18 +128,26 @@ _________________________________________________________________
 _________________________________________________________________
 ## COMPILATION
 
-Two Gradle builds, one for the radio logic and one for the ATAK plugin:
+One folder per TAK client, all sharing the radio logic in `core/`:
 
-- `core/` (efj-core): plain Java 17, no Android or ATAK classes. Framing, envelope, queue,
-  pacing, link and simulator. Tests: `./gradlew -p core test` (needs no SDK; CI runs it).
-- `app/`: the ATAK-CIV **5.6.0** plugin. Copy `local.properties.example` to
-  `local.properties`, point it at the SDK (a free download from [tak.gov](https://tak.gov)), put `main.jar` in `app/libs/` (gitignored), then
-  `./gradlew assembleCivDebug`. The APK is not built in public CI, because the SDK is
+| Folder | What it builds | What you need |
+|---|---|---|
+| `core/` | The shared radio logic: plain Java 17, no TAK classes. Framing, queue, pacing, position parser, simulator | JDK 17 |
+| `ATAK5.6/` | The ATAK plugin for ATAK-CIV **5.6.0** | Android SDK and the ATAK-CIV 5.6.0 SDK (a free download from [tak.gov](https://tak.gov)) |
+| `ATAK5.7/` | The same ATAK plugin, built for ATAK-CIV **5.7.0**. A 5.6 build will not load in 5.7 | Android SDK and the ATAK-CIV 5.7.0 SDK |
+| `TAKX5.8/` | The TAKX plugin for TAKX **5.8.0**: see [its README](TAKX5.8/README.md) | An installed TAKX 5.8.0 |
+
+- **Tests:** `./ATAK5.6/gradlew -p core test` needs no SDK. CI runs it, and builds the TAKX plugin
+  against stand-in API stubs.
+- **ATAK plugin:** go into `ATAK5.6/` or `ATAK5.7/`, copy `local.properties.example` to
+  `local.properties`, point it at the SDK, put the SDK's `main.jar` in `app/libs/` (gitignored), then
+  run `./gradlew assembleCivDebug`. The APK is not built in public CI, because the SDK is
   licence-restricted.
+- **Version:** the `VERSION` file sets it for every client.
 
-The app pulls `usb-serial-for-android` 3.11.0 from JitPack, restricted to that one group.
+The ATAK builds pull `usb-serial-for-android` 3.11.0 from JitPack, restricted to that one group.
 The debug build signs with `app/build/android_keystore`; copy the SDK's template debug
-keystore there.
+keystore there. The TAKX build pulls `jSerialComm` 2.11.0 (used under Apache 2.0) from Maven Central.
 
 _________________________________________________________________
 ## DOCUMENTS
