@@ -16,5 +16,6 @@
     <string name="compress">Compress messages (gzip)</string>
     <string name="send_chat">Send chat</string>
     <string name="send_map">Send map items (markers, shapes, routes)</string>
+    <string name="sim_radio_gps">Add a radio that sends only its own GPS position</string>
     <string name="settings_restart">Changes apply when the link restarts.</string>
 </resources>

@@ -148,5 +148,12 @@
             android:layout_height="wrap_content"
             android:orientation="horizontal" />
 
+        <CheckBox
+            android:id="@+id/sim_radio_gps"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/sim_radio_gps"
+            android:textColor="@color/white" />
+
     </LinearLayout>
 </ScrollView>

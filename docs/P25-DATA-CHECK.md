@@ -33,8 +33,37 @@ on it.
 2. The check is still PCConfigure, Transfer, Read Options From Radio, looking for
    "P25 conventional data" (report section 5, Step 1). A 5100 ES (Model II/III)
    is more likely to have the feature than an early 5100.
+   (The feasibility report and `DECISION.md` name BK Radio as the vendor to ask. That is wrong:
+   EF Johnson was [bought by JVCKENWOOD in 2014](https://prnewswire.com/news-releases/jvckenwood-completes-acquisition-of-ef-johnson-technologies-inc-251996531.html),
+   so questions go to EF Johnson / Kenwood.)
 3. EFJ's end of support for CAP's radios makes the vendor route for the serial
    data format (report section 7, option 1) less likely to work. Plan on capturing
    the format from a radio instead.
 4. As CAP retires these radios, surplus units may be easier to get for bench
    testing. Read the options of any unit before buying it.
+
+## Positions from the radio's own GPS (added 2026-12-22)
+
+The first thing to prove on a real radio is that a position it reports can become a marker
+in ATAK. What is known:
+
+- **There is a standard.** P25 Tier 1 Location Services (TIA-102.BAJB) sends positions
+  radio to radio on conventional channels, formatted as NMEA 0183 text.
+  [TIA announcement](https://standards.tiaonline.org/node/1870)
+- **5100 series radios have GPS functions.** The 5100 ES manual lists "Display GPS" as a
+  programmable button
+  ([manual](https://manualmachine.com/efjohnson/2425112/11376352-users-manual)), and a later
+  5100-family manual has "Viewing GPS Data" and "Sending GPS Data" sections
+  ([manual](https://manualmachine.com/efjohnsoncompany/51fire/23010218-operating-manual)).
+- **Not known:** whether a 5112 has GPS hardware or needs a GPS microphone, whether it sends
+  Tier 1 sentences, and whether a receiving radio passes them to its serial port with the
+  sender's unit id. A radio is needed to answer any of these.
+- **Status messages** (up to eight preset conditions) go to a "smart console with message
+  receiving capabilities" (manual section 5.14.9). Nothing says they reach the serial port, so
+  there is no parser for them yet.
+
+What the plugin does with that: it reads RMC, GGA and GLL sentences from the serial stream,
+with or without framing, and draws one marker per radio. The sender's unit id is taken from an
+NMEA 4.10 TAG block (`\s:<unit id>*hh\`), which is **our assumption**, not something a 5112 is
+known to send. Without one, the marker is named "P25 radio (no ID)". The simulator can add a
+radio that sends only its own GPS position, so this path can be seen working without hardware.

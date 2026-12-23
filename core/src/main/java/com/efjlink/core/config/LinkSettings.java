@@ -56,6 +56,8 @@ public final class LinkSettings {
     /** Number of fabricated units the simulator puts on the channel. */
     public final int simulatedPeers;
     public final double simulatedLossRate;
+    /** Adds one fabricated radio that reports only its own GPS position, as NMEA text. */
+    public final boolean simulatedRadioGps;
 
     private LinkSettings(Builder b) {
         transport = b.transport;
@@ -72,6 +74,7 @@ public final class LinkSettings {
         rxHoldoffMillis = Math.max(0, Math.min(10000, b.rxHoldoffMillis));
         simulatedPeers = clamp(b.simulatedPeers, 0, 10);
         simulatedLossRate = Math.max(0, Math.min(0.9, b.simulatedLossRate));
+        simulatedRadioGps = b.simulatedRadioGps;
     }
 
     private static int clamp(int v, int lo, int hi) {
@@ -108,6 +111,7 @@ public final class LinkSettings {
         b.rxHoldoffMillis = rxHoldoffMillis;
         b.simulatedPeers = simulatedPeers;
         b.simulatedLossRate = simulatedLossRate;
+        b.simulatedRadioGps = simulatedRadioGps;
         return b;
     }
 
@@ -130,6 +134,7 @@ public final class LinkSettings {
         private long rxHoldoffMillis = 750;
         private int simulatedPeers = 3;
         private double simulatedLossRate = 0.05;
+        private boolean simulatedRadioGps;
 
         public Builder transport(TransportKind v) {
             transport = v == null ? TransportKind.SIMULATED : v;
@@ -188,6 +193,11 @@ public final class LinkSettings {
 
         public Builder rxHoldoffMillis(long v) {
             rxHoldoffMillis = v;
+            return this;
+        }
+
+        public Builder simulatedRadioGps(boolean v) {
+            simulatedRadioGps = v;
             return this;
         }
 

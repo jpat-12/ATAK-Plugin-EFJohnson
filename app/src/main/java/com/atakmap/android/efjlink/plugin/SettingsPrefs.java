@@ -16,6 +16,7 @@ final class SettingsPrefs {
     private static final String CHAT = "efjlink.sendChat";
     private static final String MAP = "efjlink.sendMap";
     private static final String PEERS = "efjlink.simPeers";
+    private static final String RADIO_GPS = "efjlink.simRadioGps";
 
     private final SharedPreferences prefs;
 
@@ -34,6 +35,7 @@ final class SettingsPrefs {
                 .sendChat(prefs.getBoolean(CHAT, d.sendChat))
                 .sendMapData(prefs.getBoolean(MAP, d.sendMapData))
                 .simulatedPeers(prefs.getInt(PEERS, d.simulatedPeers))
+                .simulatedRadioGps(prefs.getBoolean(RADIO_GPS, d.simulatedRadioGps))
                 .build();
     }
 
@@ -47,6 +49,7 @@ final class SettingsPrefs {
                 .putBoolean(CHAT, s.sendChat)
                 .putBoolean(MAP, s.sendMapData)
                 .putInt(PEERS, s.simulatedPeers)
+                .putBoolean(RADIO_GPS, s.simulatedRadioGps)
                 .apply();
     }
 }
