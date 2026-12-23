@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="fontSize">14sp</dimen>
+    <dimen name="headingSize">16sp</dimen>
+    <dimen name="auto_margin">6dp</dimen>
+    <dimen name="pane_padding">12dp</dimen>
+</resources>

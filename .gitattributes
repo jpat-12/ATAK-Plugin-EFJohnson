@@ -1,2 +1,35 @@
-# Auto detect text files and perform LF normalization
+# Normalize line endings; keep Windows scripts/Gradle wrapper intact.
 * text=auto
+
+# Scripts
+*.sh    text eol=lf
+*.ps1   text eol=crlf
+*.bat   text eol=crlf
+*.cmd   text eol=crlf
+gradlew text eol=lf
+
+# Source (let git normalize, LF in repo)
+*.java  text
+*.kt    text
+*.cs    text diff=csharp
+*.xaml  text
+*.xml   text
+*.json  text
+*.md    text
+*.gradle text
+
+# Treat these as binary — never diff/merge as text (also a leak tripwire)
+*.jks    binary
+*.keystore binary
+*.p12    binary
+*.pfx    binary
+*.jar    binary
+*.aar    binary
+*.apk    binary
+*.wpk    binary
+*.dll    binary
+*.png    binary
+*.jpg    binary
+*.svg    text
+*.zip    binary
+*.har    binary

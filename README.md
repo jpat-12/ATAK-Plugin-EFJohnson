@@ -1,22 +1,63 @@
 # EF Johnson 5112 ATAK Plugin
 
-A planned ATAK-CIV plugin that sends and receives Cursor on Target (CoT) data, such as
-position (PLI), chat and map points, over VHF P25 using an EF Johnson 5112 portable radio
-as a packet data modem. There is no cloud service and no subscription: the plugin talks to
-the radio over a wired serial link, and the radio carries the data over the air.
+Send positions, chat and map points between ATAK devices over a **VHF radio**, with no internet, phone signal or server.
+An Android device running ATAK is wired to an EF Johnson 5112 portable radio, and the radio carries the data to every
+other radio on the channel.
+
+> **Not ready for field use.** This is a development build (v0.1.0) for developers. There is no APK to download, and it
+> hasn't been run in ATAK or connected to a real radio. It works with a **simulated radio** so the design can be tried
+> first.
+
+**The words used here**
+
+| Word | Meaning |
+|---|---|
+| **ATAK** | Team Awareness Kit for Android: a map app that shows a team where everyone is |
+| **Plugin** | An add-on for ATAK |
+| **PLI** | Position Location Information: where you are |
+| **CoT** | Cursor on Target: the message format ATAK uses |
+| **P25** | The digital radio standard that public-safety radios use |
+
+**What you can do today**
+
+- **Try the core without a radio or the ATAK SDK.** You need JDK 17 and git:
+
+  ```bash
+  git clone https://github.com/jpat-12/ATAK-Plugin-EFJohnson.git
+  cd ATAK-Plugin-EFJohnson
+  ./gradlew -p core test
+  ```
+
+- **Build the plugin** and run it with simulated units: see [Compilation](#compilation).
+- **Check whether your radio could work:** see [Status](#status) and [Equipment required](#equipment-required).
 
 _________________________________________________________________
 ## PURPOSE AND CAPABILITIES
 
-Planned capabilities, from [`FEASIBILITY_REPORT.md`](FEASIBILITY_REPORT.md):
+From [`FEASIBILITY_REPORT.md`](FEASIBILITY_REPORT.md), as built in v0.1.0:
 
-- Listen to ATAK's CoT events, queue them by priority (PLI > chat > map data) and send them
-  through the radio's P25 Packet Data mode.
-- Receive CoT from other 5112 radios on the same channel and inject it into ATAK.
-- Use whatever channel the operator selects on the radio's channel knob. The plugin does
+- Sends a compact position report (PLI) from the self marker every 10 to 120 s (30 s
+  default), and the chat and map items the user sends, taken from ATAK's pre-send hook
+  with device-only details removed.
+- Queues by priority (PLI, then chat, then map data). A newer version of a waiting message
+  replaces the older one, so only the latest position or marker edit uses airtime.
+- Wraps each message in a 3-byte header (magic `0xEF`, version, flags), gzips it when that
+  makes it smaller, and frames it with SLIP or length + CRC-16.
+- Paces transmissions: a duty-cycle limit (50% default), a listen-first hold-off after
+  hearing traffic, and random jitter so stations do not key up together.
+- Receives CoT from other radios on the same channel, checks it (no DOCTYPE or entities,
+  32 KB limit after decompression, duplicates and our own echoes dropped) and injects it
+  into ATAK.
+- Uses whatever channel the operator selects on the radio's channel knob. The plugin does
   not change channels.
-- Status UI showing connection state and packet counts. Configurable update rates (PLI
-  every 30 s by default on a shared channel).
+- Status pane: link state, messages and bytes sent and received, airtime, queue depth,
+  last heard, errors. Settings: radio (simulated or USB serial), framing, serial speed,
+  PLI interval, compression, whether to send chat and map items, number of simulated units.
+- Simulator: a shared channel with airtime, collisions and random loss, and 0 to 5
+  fabricated units walking around your position, each with its own simulated radio.
+
+Everything sent goes to every radio on the channel, including messages ATAK addresses to
+one contact. It is in the clear unless the channel itself is encrypted.
 
 The channel is single-hop broadcast: every radio on the same frequency and NAC hears every
 other one. It is not a routed multi-hop mesh.
@@ -24,15 +65,21 @@ other one. It is not a routed multi-hop mesh.
 _________________________________________________________________
 ## STATUS
 
-**Not yet built.** Pre-development research only; there is no code. The go/no-go summary
-and the first integration path to try are in [`docs/DECISION.md`](docs/DECISION.md).
+**Development build, simulated radio only (v0.1.0).** The plugin is written and its core
+logic is unit-tested, but it has not yet been built into an APK, run in ATAK, or connected
+to a real 5112. It runs against a **simulated radio** with fabricated units (`SIM-1`,
+`SIM-2`, ...) so the queue, framing, pacing and status screen can be used before a radio is
+available. The go/no-go summary is in [`docs/DECISION.md`](docs/DECISION.md); desk research
+on whether 5112s have the data option is in [`docs/P25-DATA-CHECK.md`](docs/P25-DATA-CHECK.md).
 
-Two things must be confirmed before any code is written:
+Two things must be confirmed before the USB serial transport can work with a real radio:
 
 1. The radio has the **P25 conventional data** factory option. Check it with PCConfigure
    (Transfer → Read Options From Radio).
 2. The byte-level framing used on the radio's RS-232 port in data mode. The operating
-   manual does not document it.
+   manual does not document it. The plugin offers SLIP (the working guess) and a
+   length-plus-CRC framing as a setting, so a confirmed format may only need a setting
+   change, or one new `FrameCodec`.
 
 _________________________________________________________________
 ## PORTS REQUIRED
@@ -78,9 +125,18 @@ _________________________________________________________________
 _________________________________________________________________
 ## COMPILATION
 
-**Not yet built.** There is no Gradle project yet. When development starts, the plugin
-will be scaffolded from the TAK development template's ATAK starter and built against the
-ATAK-CIV SDK from tak.gov, which is never committed to this repository.
+Two Gradle builds, one for the radio logic and one for the ATAK plugin:
+
+- `core/` (efj-core): plain Java 17, no Android or ATAK classes. Framing, envelope, queue,
+  pacing, link and simulator. Tests: `./gradlew -p core test` (needs no SDK; CI runs it).
+- `app/`: the ATAK-CIV **5.6.0** plugin. Copy `local.properties.example` to
+  `local.properties`, point it at the SDK (a free download from [tak.gov](https://tak.gov)), put `main.jar` in `app/libs/` (gitignored), then
+  `./gradlew assembleCivDebug`. The APK is not built in public CI, because the SDK is
+  licence-restricted.
+
+The app pulls `usb-serial-for-android` 3.11.0 from JitPack, restricted to that one group.
+The debug build signs with `app/build/android_keystore`; copy the SDK's template debug
+keystore there.
 
 _________________________________________________________________
 ## DOCUMENTS
@@ -88,4 +144,5 @@ _________________________________________________________________
 | File | Contents |
 |---|---|
 | [`docs/DECISION.md`](docs/DECISION.md) | Go/no-go options and the first integration path to try |
+| [`docs/P25-DATA-CHECK.md`](docs/P25-DATA-CHECK.md) | Desk research: do 5112s have the P25 data option? |
 | [`FEASIBILITY_REPORT.md`](FEASIBILITY_REPORT.md) | Full feasibility research (hardware, data mode, plugin design, risks) |

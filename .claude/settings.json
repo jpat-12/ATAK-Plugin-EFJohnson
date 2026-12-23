@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "_comment": "Shared team agent policy for TAK repos. Strict by default. Commit this file. Personal overrides go in .claude/settings.local.json (gitignored).",
+  "permissions": {
+    "allow": [
+      "Bash(git status)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git switch:*)",
+      "Bash(git branch:*)",
+      "Bash(git add:*)",
+      "Bash(./gradlew:*)",
+      "Bash(gradlew.bat:*)",
+      "Bash(dotnet build:*)",
+      "Bash(dotnet test:*)",
+      "Bash(bash scripts/preflight-secret-scan.sh:*)",
+      "Bash(pwsh scripts/preflight-secret-scan.ps1:*)"
+    ],
+    "ask": [
+      "Bash(git commit:*)",
+      "Bash(git push:*)",
+      "Bash(git tag:*)",
+      "Bash(gh pr:*)",
+      "Bash(gh release:*)"
+    ],
+    "deny": [
+      "Bash(git add -A:*)",
+      "Bash(git add .:*)",
+      "Bash(git add --all:*)",
+      "Bash(git commit --no-verify:*)",
+      "Bash(git commit -n:*)",
+      "Bash(git add -f:*)",
+      "Bash(git add --force:*)",
+      "Bash(git push --force:*)",
+      "Bash(git push -f:*)",
+      "Bash(git push --force-with-lease:*)",
+      "Bash(git push --mirror:*)",
+      "Bash(curl:*)",
+      "Bash(wget:*)",
+      "Bash(Invoke-WebRequest:*)",
+      "Bash(iwr:*)",
+      "Read(./.env)",
+      "Read(./**/.env)",
+      "Read(./**/*.jks)",
+      "Read(./**/*.keystore)",
+      "Read(./**/*.p12)",
+      "Read(./**/*.pfx)",
+      "Read(./**/*.pem)",
+      "Read(./**/*.key)",
+      "Read(./**/local.properties)",
+      "Read(./**/appsettings.local.json)",
+      "Read(./**/*.har)",
+      "Read(./**/credentials.json)",
+      "Read(./**/CoreConfig.xml)"
+    ]
+  },
+  "hooks": {
+    "_comment": "Automatic, non-bypassable guardrails. agent-guard.py blocks unsafe tool calls (reading or searching secrets, git hook bypasses, blind staging, force pushes, piping into a shell) and asks a human before the guardrails themselves are edited. Requires Python 3 on PATH (python3, or python on Windows; see docs/DAY-ZERO.md). If neither is found the hook BLOCKS rather than silently turning the guard off. Do not remove.",
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "p=$(command -v python3 || command -v python) && exec \"$p\" \"$CLAUDE_PROJECT_DIR/scripts/agent-guard.py\" || { echo \"BLOCKED by agent-guard: Python 3 was not found, so the safety guard cannot run. Install Python 3 (docs/DAY-ZERO.md).\" >&2; exit 2; }"
+          }
+        ]
+      },
+      {
+        "matcher": "Read|Edit|Write|MultiEdit|NotebookEdit|Grep",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "p=$(command -v python3 || command -v python) && exec \"$p\" \"$CLAUDE_PROJECT_DIR/scripts/agent-guard.py\" || { echo \"BLOCKED by agent-guard: Python 3 was not found, so the safety guard cannot run. Install Python 3 (docs/DAY-ZERO.md).\" >&2; exit 2; }"
+          }
+        ]
+      }
+    ]
+  }
+}

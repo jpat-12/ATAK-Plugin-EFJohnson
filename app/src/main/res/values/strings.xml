@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">EFJ P25 Link</string>
+    <string name="app_desc">Sends and receives CoT over VHF P25 packet data through an EF Johnson 5112 on a USB serial cable. Includes a simulated radio for use without one.</string>
+    <string name="pane_title">EFJ P25 Link</string>
+    <string name="advisory">Development build. The radio\'s serial data format is not confirmed yet, so the USB serial transport is untested with a real 5112. Everything sent goes out to every radio on the channel, in the clear unless the channel is encrypted.</string>
+    <string name="section_status">Status</string>
+    <string name="section_transport">Radio</string>
+    <string name="section_framing">Serial framing</string>
+    <string name="section_baud">Serial speed (tablet to radio)</string>
+    <string name="section_pli">Position report interval</string>
+    <string name="section_sending">What to send</string>
+    <string name="section_sim">Simulator</string>
+    <string name="start">Start link</string>
+    <string name="stop">Stop link</string>
+    <string name="compress">Compress messages (gzip)</string>
+    <string name="send_chat">Send chat</string>
+    <string name="send_map">Send map items (markers, shapes, routes)</string>
+    <string name="settings_restart">Changes apply when the link restarts.</string>
+</resources>

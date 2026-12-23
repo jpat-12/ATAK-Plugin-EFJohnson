@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="white">#ffffff</color>
+    <color name="darker_gray">#121212</color>
+    <color name="muted">#9e9e9e</color>
+    <color name="heading">#dfb228</color>
+    <!-- Link state banner: connected / connecting / down. -->
+    <color name="state_ok">#2e7d32</color>
+    <color name="state_wait">#ff8f00</color>
+    <color name="state_down">#c62828</color>
+</resources>

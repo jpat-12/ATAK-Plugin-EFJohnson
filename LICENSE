@@ -1,0 +1,22 @@
+LICENSE — PLACEHOLDER (choose before publishing)
+================================================
+
+This repository does not yet have a license. CHOOSE ONE DELIBERATELY before you
+make any repo public.
+
+Why this matters for TAK work:
+  - The ATAK-CIV SDK and WinTAK SDK are distributed under TAK Product Center
+    terms and are NOT redistributable. Your license must not imply you can
+    redistribute them, and those SDKs must never be committed to this repo.
+  - Your organization may require a specific license (e.g. MIT, Apache-2.0) or
+    may require the repo stay private.
+
+To set a license:
+  1. Pick one (https://choosealicense.com) that is compatible with your org's
+     policy and the TAK SDK terms.
+  2. Replace the entire contents of this file with that license's full text.
+  3. Fill in the copyright year and holder.
+  4. Confirm nothing license-restricted is in the repo or its history.
+
+Until a real license is added, treat this repository as: all rights reserved,
+not for redistribution.
