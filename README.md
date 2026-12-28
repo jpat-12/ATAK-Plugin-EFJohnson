@@ -8,6 +8,16 @@ other radio on the channel.
 > hasn't been run in ATAK or TAKX or connected to a real radio. It works with a **simulated radio** so the design can be tried
 > first.
 
+## What it looks like
+
+![Simulated ATAK screen. On the left, a made-up map with ALPHA 1, SIM-1, SIM-2, SIM-3 and P25 SIM-GPS. On the right, the EFJ P25 Link pane: a green Simulated radio status, message counts, a Stop link button and the radio, sending and simulator settings.](docs/images/atak-pane.png)
+
+*The plugin in ATAK, linked to the simulated radio with three simulated units. Simulated: the plugin's own screen layout beside a made-up map. No real radio was used.*
+
+<img src="docs/images/takx-panel.png" width="380" alt="The TAKX panel, linked to the simulated radio: status, message counts, a Stop link button and the radio, sending and simulator settings.">
+
+*The panel for TAKX on a computer, also on the simulated radio. Made-up data, drawn outside TAKX.*
+
 **The words used here**
 
 | Word | Meaning |
