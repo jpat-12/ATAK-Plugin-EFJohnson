@@ -185,8 +185,8 @@ android {
             // Same code as the 5.6 plugin: only the ATAK version differs. If 5.7 ever needs
             // its own code, give it an app/src/main of its own and drop this line.
             setRoot('../../ATAK5.6/app/src/main')
-            // Keep the community naming scheme for plugin APKs.
-            setProperty("archivesBaseName", "ATAK-Plugin-" + rootProject.name + "-" + PLUGIN_VERSION + "-" + getVersionName() + "-" + ATAK_VERSION)
+            // Release file name: ATAK-Plugin-EFJohnson-<version>-ATAK-<major.minor>, and Gradle adds "-civ-release".
+            setProperty("archivesBaseName", "ATAK-Plugin-EFJohnson-" + PLUGIN_VERSION + "-ATAK-" + ATAK_VERSION.tokenize('.').take(2).join('.'))
             defaultConfig.versionCode = getVersionCode()
             defaultConfig.versionName = PLUGIN_VERSION + " (" + getVersionName() + ") - [" + ATAK_VERSION + "]"
         }
