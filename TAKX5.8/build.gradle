@@ -89,6 +89,18 @@ gradle.taskGraph.whenReady {
     }
 }
 
+// The jar under its release file name, for GitHub. The installed jar keeps the name Gradle gives it.
+tasks.register('takxReleaseJar') {
+    group = 'build'
+    description = 'Copy the plugin jar to build/dist under its release file name'
+    def built = tasks.jar.archiveFile
+    def out = layout.buildDirectory.file("dist/TAKX-Plugin-EFJohnson-${version}-5.8-civ-release.jar")
+    inputs.file(built)
+    outputs.file(out)
+    doLast { out.get().asFile.bytes = built.get().asFile.bytes }
+}
+assemble.dependsOn 'takxReleaseJar'
+
 tasks.register('install', Copy) {
     group = 'build'
     description = 'Copy the plugin jar to <takxInstallDir>/plugins'
